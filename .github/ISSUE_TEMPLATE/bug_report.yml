@@ -1,0 +1,46 @@
+name: Bug Report / 问题反馈
+description: 报告程序异常、界面错位、分流或诊断问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ **隐私提醒**：请勿在此粘贴真实订阅链接、代理 IP/账号/密码、私人 YAML、控制器密钥或未脱敏的真实连接截图。
+  - type: input
+    id: versions
+    attributes:
+      label: 环境版本
+      description: 请填写 AnchorHop 版本、Windows 版本、屏幕缩放比例及 FlClash 版本
+      placeholder: "AnchorHop v1.3.2 / Windows 11 24H2 (125%) / FlClash 0.9.7"
+    validations:
+      required: true
+  - type: input
+    id: network_mode
+    attributes:
+      label: 代理模式与环境（可选）
+      description: 例如：规则/全局模式、TUN/系统代理、是否同时开启 Tailscale / WireGuard 等虚拟网卡
+      placeholder: "规则模式 / TUN 开 / 无其他虚拟网卡"
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      description: 清晰描述触发该问题的操作顺序
+      placeholder: |
+        1. 打开 ...
+        2. 点击 ...
+        3. 出现 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为 vs 实际结果
+      description: 原本希望发生什么，实际发生了什么
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏诊断信息（可选）
+      description: 可粘贴软件内“复制诊断信息”生成的已脱敏文本

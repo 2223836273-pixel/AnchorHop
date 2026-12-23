@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1280px;
+    height: 640px;
+    background: linear-gradient(135deg, #071221 0%, #0d2238 52%, #0a2d40 100%);
+    font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+    color: #f8fafc;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    padding: 0 92px;
+  }
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 82% 24%, rgba(45, 212, 191, 0.24), transparent 44%),
+      radial-gradient(circle at 18% 82%, rgba(56, 189, 248, 0.16), transparent 46%),
+      linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  }
+  .content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 56px;
+  }
+  .left {
+    max-width: 720px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(45, 212, 191, 0.12);
+    border: 1px solid rgba(45, 212, 191, 0.35);
+    color: #5eead4;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    margin-bottom: 26px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #2dd4bf;
+    box-shadow: 0 0 12px #2dd4bf;
+  }
+  h1 {
+    font-size: 74px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    background: linear-gradient(100deg, #ffffff 30%, #bae6fd 72%, #5eead4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .tagline-zh {
+    font-size: 30px;
+    font-weight: 600;
+    color: #e2e8f0;
+    margin-top: 20px;
+    letter-spacing: 0.01em;
+  }
+  .tagline-en {
+    font-size: 20px;
+    color: #94a3b8;
+    margin-top: 10px;
+    font-weight: 400;
+  }
+  .pills {
+    display: flex;
+    gap: 14px;
+    margin-top: 34px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: #cbd5e1;
+    padding: 9px 18px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .icon-frame {
+    width: 310px;
+    height: 310px;
+    border-radius: 74px;
+    background: rgba(15, 23, 42, 0.45);
+    border: 1px solid rgba(94, 234, 212, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 32px 80px rgba(2, 8, 23, 0.72), 0 0 90px rgba(45, 212, 191, 0.16);
+  }
+  .icon-frame img {
+    width: 268px;
+    height: 268px;
+  }
+  .byline {
+    font-size: 15px;
+    color: #94a3b8;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .byline strong {
+    color: #e2e8f0;
+  }
+</style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="content">
+    <div class="left">
+      <div class="badge"><span class="dot"></span>Open-Source Windows Companion for FlClash</div>
+      <h1>AnchorHop</h1>
+      <div class="tagline-zh">一键配静态 IP，查网络通畅，按应用切节点。</div>
+      <div class="tagline-en">Static-IP chaining, 6-step diagnostics &amp; per-app routing for FlClash.</div>
+      <div class="pills">
+        <div class="pill">一键配静态 IP 节点</div>
+        <div class="pill">六段测网络通畅度</div>
+        <div class="pill">改软件/网站节点</div>
+        <div class="pill">局域网扫码导手机</div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="icon-frame">
+        <img src="anchorhop.svg" alt="AnchorHop Logo" />
+      </div>
+      <div class="byline">by <strong>A-run</strong> · Windows x64</div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+.venv/
+.local/
+__pycache__/
+*.pyc
+*.yaml
+*.sqlite*
+*.log
+preset.json
+dist/
+build/
+phase3_stage/
+assets/branding/concepts/
+.ruff_cache/
+scripts/render_promo_video.py
+.env*
