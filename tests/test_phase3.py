@@ -214,7 +214,7 @@ class Phase3(unittest.TestCase):
 
     def test_database(self):
         with tempfile.TemporaryDirectory() as d:
-            home = Path(d)
+            home = Path(d).resolve()
             (home / "profiles").mkdir()
             db = home / "database.sqlite"
             c = sqlite3.connect(db)
@@ -282,7 +282,7 @@ class Phase3(unittest.TestCase):
 
     def test_isolation(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             folder = root / "profiles"
             folder.mkdir()
             a = folder / "1.yaml"
@@ -377,7 +377,7 @@ class Phase3(unittest.TestCase):
 
     def test_migration(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             folder = root / "profiles"
             folder.mkdir()
             p = folder / "1.yaml"
