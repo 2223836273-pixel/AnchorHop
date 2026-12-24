@@ -12,7 +12,7 @@ body:
     attributes:
       label: 环境版本
       description: 请填写 AnchorHop 版本、Windows 版本、屏幕缩放比例及 FlClash 版本
-      placeholder: "AnchorHop v1.3.2 / Windows 11 24H2 (125%) / FlClash 0.9.7"
+      placeholder: "AnchorHop v1.4.2 / Windows 11 24H2 (125%) / FlClash 0.9.7"
     validations:
       required: true
   - type: input

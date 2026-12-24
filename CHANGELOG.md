@@ -2,6 +2,43 @@
 
 All notable changes to **AnchorHop** will be documented in this file.
 
+## [1.4.2] - 2026-12-24
+
+实机验证案例三根因后，新增纯 TUN 源头一键修复「关闭绕过私有路由」、提升缺口叠加 `SYN_SENT` 的严重度分级，并优化三路探活与脱敏报告可读性。
+
+### Added
+- **「01 纯 TUN 网络」新增源头一键修复（`bypass`）**：当检测到假 IP 池路由缺口且 FlClash 开启了 `networkProps.bypassPrivateRoute`（78 条分裂路由丢段诱因）时，直接提供「关闭 FlClash 绕过私有路由（源头修复缺口）」动作（退出客户端 → DPAPI 加密备份 → 修改并回读 → 支持一键回滚），内网私网直连仍由规则顶部 `GEOSITE/GEOIP private` 兜底。
+
+### Improved
+- **缺口叠加 `SYN_SENT` 直判「异常」**：当假 IP 池存在路由缺口且实测存在真实进程卡死在 `SYN_SENT` 时，直接标红「异常」，避免因单一测试域名碰巧命中已覆盖路由而被降级为「待确认」。
+- **代理探活升级为轻量 `204` 探针**：三路探活的代理探针改用 `gstatic / cloudflare generate_204`（带回退与标准 `User-Agent`），并在证据中直接展示探针结果（如 `HTTP 204` / `连接超时`），消除官网首页大包限流造成的误报。
+- **脱敏急救报告保留标准假 IP 段**：导出的急救报告保留 `28.0.0.x`、`198.18.x.x`、`127.0.0.1` 等非私密网段便于直观排障，真实公网 IP、局域网 IP、用户名、URL 与凭据继续严格打码。
+
+## [1.4.1] - 2026-12-24
+
+加固「网络急救中心」在缺失偏好文件、字段为 `null`、非标准 CIDR 与受限权限下的容错能力，并在兜底异常时展示脱敏故障阶段证据。
+
+### Fixed
+- **加固纯 TUN 与微软商店诊断容错**：`tun.discover()` / `windows_store.discover()` 读取 `shared_preferences.json`、活跃 YAML、`psutil` 连接/服务或 `CheckNetIsolation` 失败时安全降级而非直接中断整项诊断；修复 `route-exclude-address: null` 或非标准 CIDR 导致 `TypeError / ValueError` 触发「检测未完成」的隐患。
+- **兜底异常提供可定位脱敏证据**：`engine.run_diagnosis()` 捕获未预期异常时，在卡片「查看证据」中保留脱敏后的异常类型、模块行号与脱敏提示（不含绝对路径、用户名或 IP），便于精准排查。
+
+## [1.4.0] - 2026-12-24
+
+新增「网络急救中心（Network Doctor）」：可扩展的本地代理与纯 TUN 一键只读诊断、差异预览、DPAPI 加密备份与一键回滚体系，覆盖 4 个高频真实故障场景。
+
+### Added
+- **独立「网络急救」导航页与安全事务底座（`backend/anchorhop/troubleshoot/`）**：
+  - 统一六接口档案架构（`discover / diagnose / plan / apply / verify / rollback`）与六态枚举，所有诊断 100% 只读无副作用；
+  - 每次修复前强制生成差异预览弹窗（一次性 5 分钟有效确认令牌）、Windows DPAPI 加密时间戳备份（备份失败即中止）、原子写入与一键回滚，并自动打码脱敏报告中的凭据、IP 与本地用户名；
+  - 新增「修复记录与一键回滚」弹窗及可展开操作日志。
+- **案例一 · Codex 应用代理端口失配修复（`codex_env`）**：自动交叉验证 FlClash 控制器、持久化偏好、系统代理与真实监听进程（不写死 `7890`），仅替换拒绝连接的本机回环端口号并逐字节保留协议/认证/注释/BOM/换行，修后自动做 TCP + SOCKS5 + HTTPS 三层探活（区分 401/403 可达与 407/超时/拒绝），并支持显式手动重启。
+- **案例二 · Gemini 原生代理解析兼容修复（实验性，`gemini_flags`）**：校验 `%APPDATA%\gemini\flags` 真实结构（结构不符即中止不乱改），同步处理顶层 `flags["45927467"]` 与 `rawWizPayload` 内层开关，默认不强制锁只读、提供可选勾选「只读防覆盖（实验性）」，修后核查 `%LOCALAPPDATA%\Gemini\connector.log` 并如实标注未验证项，回滚时同步恢复原内容与原只读属性。
+- **案例三 · 纯 TUN 路由专项诊断与分层修复（`tun_network` + `win_routes`）**：原生 Win32 `ctypes` 调用 `GetIpForwardTable2 / GetBestRoute2 / GetIfEntry2` 实现完整 CIDR 区间覆盖分析，动态识别运行时 Fake-IP 池（如 `28.0.0.0/8` / `198.18.0.0/15`）、假 IP 最佳路由、`SYN_SENT` 卡死连接与「真实 IP / 域名 / 本机代理」三路对照，提供配置源头修复、重建引导与可选 UAC 最小 `/32` 临时路由租约（带 LUID 校验与退出/过期自动清理）。
+- **案例四 · Microsoft Store 与双开系统代理兼容修复（`windows_store`）**：交叉核对 `networkProps/vpnProps.systemProxy`、Windows 系统代理、PAC 与 WinHTTP，支持纯 TUN 下安全关闭 FlClash 托管的双开系统代理（绝不诱导退回系统代理）、可选为 `Microsoft.WindowsStore_8wekyb3d8bbwe` 添加单条 UWP 回环豁免与确认重启后台卡死商店；只读检测共存服务（如 `clash-verge-service`），绝不擅自停用卸载。
+
+### Improved
+- **出口体检文案对齐纯 TUN**：移除旧提示中“建议先关 TUN 改用系统代理”的矛盾文案，在「出口体检」底部新增直达「前往网络急救」入口。
+
 ## [1.3.2] - 2026-12-23
 
 修复中文 Windows 11 下局域网防火墙放行状态回读误判。

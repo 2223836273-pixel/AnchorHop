@@ -1,14 +1,14 @@
 ﻿[Setup]
 AppId=A-run.AnchorHop
 AppName=AnchorHop
-AppVersion=1.3.2
+AppVersion=1.4.2
 AppPublisher=A-run
 DefaultDirName={localappdata}\Programs\AnchorHop
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist\release
-OutputBaseFilename=AnchorHop-v1.3.2-windows-x64-setup
+OutputBaseFilename=AnchorHop-v1.4.2-windows-x64-setup
 UninstallDisplayIcon={app}\AnchorHop.exe
 SetupIconFile=anchorhop.ico
 WizardStyle=modern

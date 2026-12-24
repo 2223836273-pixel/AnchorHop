@@ -122,6 +122,17 @@ def glyph(p, i, x, y, color, scale=1):
     if i == 7:
         circle(12, 12, 10)
         circle(12, 12, 4)
+    if i == 8:
+        path = QPainterPath(QPointF(12, 2.5))
+        path.lineTo(20, 5.8)
+        path.lineTo(20, 12.2)
+        path.cubicTo(20, 17.2, 16.2, 20.4, 12, 21.8)
+        path.cubicTo(7.8, 20.4, 4, 17.2, 4, 12.2)
+        path.lineTo(4, 5.8)
+        path.closeSubpath()
+        p.drawPath(path)
+        line(12, 8.2, 12, 15.8)
+        line(8.2, 12, 15.8, 12)
     p.restore()
 
 

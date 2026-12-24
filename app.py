@@ -32,9 +32,12 @@ def main():
             try:
                 assert not w.windowIcon().isNull() and (ART / "anchorhop.ico").is_file()
                 assert shell.GetCurrentProcessExplicitAppUserModelID() == APP_ID
-                assert w.isVisible() and w.stack.count() == 6
+                assert w.isVisible() and w.stack.count() == 7
                 if check:
-                    for i in range(6):
+                    from backend.anchorhop import troubleshoot as doctor
+
+                    assert len(doctor.run_diagnosis(demo=True).items) == 4
+                    for i in range(7):
                         w.go(i)
                         app.processEvents()
                         assert not w.grab().isNull()

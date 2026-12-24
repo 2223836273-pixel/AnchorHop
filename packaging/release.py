@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 APP = DIST / "bundle/AnchorHop"
 REL = DIST / "release"
-NAME = "AnchorHop-v1.3.2-windows-x64"
+NAME = "AnchorHop-v1.4.2-windows-x64"
 
 
 def sha(p):

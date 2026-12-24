@@ -290,7 +290,7 @@ def environment(port, cfg):
             hints.append(
                 "检测到冲突虚拟网卡（"
                 + "、".join(tunnels[:3])
-                + "），与 TUN 共存易导致断网，建议先断开或改用系统代理"
+                + "），疑似 FlClash 虚拟网卡（TUN）路由或冲突异常，建议前往「网络急救」排查（支持纯 TUN 修复）"
             )
     if not system and not tun:
         hints.append("系统代理关闭且未确认 TUN 接管，检查应用代理")
@@ -479,7 +479,7 @@ def health(expected, url):
                             sub_delay = 0
                     if sub_delay > 0 and v4_err == "连接超时":
                         lines[4] = (
-                            f"异常 · 订阅节点测速正常（{sub_delay} ms），但经规则出网超时；疑似 FlClash 虚拟网卡（TUN）冲突或 DNS 卡死，建议先关 TUN 改用系统代理或检查冲突虚拟网卡"
+                            f"异常 · 订阅节点测速正常（{sub_delay} ms），但经规则出网超时；疑似 FlClash 虚拟网卡（TUN）路由或冲突异常，建议前往「网络急救」排查（支持纯 TUN 修复）"
                         )
                     else:
                         lines[4] = (
@@ -542,7 +542,7 @@ def health(expected, url):
         if not v4:
             if v4_err == "连接超时":
                 lines[4] = (
-                    f"异常 · 静态链路测速正常（{delay} ms），但经规则出网超时；疑似 FlClash 虚拟网卡（TUN）冲突或 DNS 卡死，建议先关 TUN 改用系统代理或检查冲突虚拟网卡"
+                    f"异常 · 静态链路测速正常（{delay} ms），但经规则出网超时；疑似 FlClash 虚拟网卡（TUN）路由或冲突异常，建议前往「网络急救」排查（支持纯 TUN 修复）"
                 )
             else:
                 lines[4] = (

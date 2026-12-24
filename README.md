@@ -70,7 +70,7 @@
 > **独立声明**：AnchorHop 是面向 [FlClash](https://github.com/concord-net/FlClash) 的**非官方独立 Windows 桌面伴侣工具**，与 FlClash 原团队无官方隶属关系。软件**不内置**任何代理节点、订阅链接或第三方客户端安装包。
 
 1. **安装受支持的 FlClash 客户端**：前往 [FlClash Releases](https://github.com/concord-net/FlClash/releases) 安装 Windows x64 版本（已实测 `0.9.7`）。
-2. **下载并校验 AnchorHop**：前往本仓库 [Releases](https://github.com/2223836273-pixel/AnchorHop/releases/latest) 下载 `AnchorHop-v1.3.2-windows-x64-portable.zip`，并对照同页 `SHA256SUMS.txt` 校验 SHA-256。
+2. **下载并校验 AnchorHop**：前往本仓库 [Releases](https://github.com/2223836273-pixel/AnchorHop/releases/latest) 下载 `AnchorHop-v1.4.2-windows-x64-portable.zip`，并对照同页 `SHA256SUMS.txt` 校验 SHA-256。
 3. **解压运行（免安装任何运行库）**：解压到固定目录，双击 `AnchorHop.exe` 即可打开：
    - 想先无风险看界面，可在终端运行 `AnchorHop.exe --demo`（纯虚构数据，不读写本机配置）；
    - 如需桌面快捷方式，可在「设置与备份 → 桌面集成」中一键创建、修复或移除。
@@ -122,6 +122,17 @@
 在电脑端配好静态 IP 组合配置后，不必把带账号密码的 YAML 发到聊天软件：点击「手机扫码」，自动剔除 Windows 专属 `.exe` 规则并在所选局域网网卡开放限时二维码，Android FlClash / iOS Clash Mi / Stash 同 Wi-Fi 一扫即导。
 
 ![局域网扫码导入手机](docs/images/showcase-mobile.png)
+
+---
+
+### 05 · 网络急救中心（Network Doctor · `v1.4` 新增）
+专为“浏览器明明能上网、但桌面应用就是连不上”的真实 Windows 痛点打造，坚持 **100% 只读全面诊断 → 差异预览确认 → DPAPI 加密备份 → 一键回滚**：
+- **纯 TUN 路由专项急救**：调用 Win32 IP Helper API 校验运行时假 IP 池（`28.0.0.0/8` / `198.18.0.0/16`）CIDR 覆盖完整性、假 IP 最佳路由、`SYN_SENT` 卡死连接与三路 204 探活；命中绕过私网分裂路由丢段时支持源头一键关闭 `bypassPrivateRoute`（内网直连仍由规则兜底）。
+- **Codex 应用代理端口修复**：自动交叉探测本机真实代理端口（不写死 `7890`），核对 `~/.codex/.env`（兼容 `CODEX_HOME` 与大小写变体），逐字节保留注释/认证仅替换失效端口并做三层探活。
+- **Gemini 原生代理解析兼容修复（实验性）**：校验 `%APPDATA%\gemini\flags` 真实结构并同步处理开关 `45927467`，支持可选只读防覆盖与日志验真，回滚同步恢复原属性。
+- **Microsoft Store 与双开系统代理检查**：纯 TUN 下安全关闭 FlClash 托管的双开系统代理，可选仅为商店补充单条 UWP 回环豁免，共存服务（如 `clash-verge-service`）只报告不擅自停用。
+
+![网络急救中心](docs/images/showcase-doctor.png)
 
 ---
 
@@ -221,7 +232,7 @@ flowchart LR
 - **精确的联网范围**：程序仅在以下场景发起请求——① 轮询本机 FlClash 外部控制器（默认 `127.0.0.1`）获取实时连接与节点状态；② 用户主动点击拉取自有 HTTPS 订阅；③ 用户主动执行六段出口体检；④ 经用户明确确认后获取网站图标。
 - **限时本机回环导入（电脑端）**：向本机 FlClash 导入配置仅监听 `127.0.0.1` 随机端口并使用一次性 Token，严格校验 `Host`、拒绝 `Origin`、禁止缓存，完成或超时后自动关闭。
 - **可信局域网扫码导入（手机端）**：手机扫码会在所选局域网网卡上临时启动本机 HTTP 服务，默认开放 **90 秒**并支持有限次数的客户端重试（适配手机客户端探测），不经过云端。因配置含私人凭据，**请仅在可信局域网内使用并在导入完成后及时关闭分享**；可选创建的防火墙规则 `AnchorHop LAN QR Import` 仅限当前程序、TCP 与 `LocalSubnet`，随时可删。
-- **配置变更与回滚**：修改规则集或本地控制器配置前自动留存备份，写入异常自动回滚。
+- **配置变更与回滚**：修改规则集、本地控制器配置或执行「网络急救」任何文件写入前，均会留存备份（急救备份使用本机 Windows DPAPI 加密保存），写入异常自动回滚；涉及管理员权限的 UWP 回环豁免或临时路由操作均需用户显式二次确认与 UAC 授权，绝不静默提权。
 - **安全反馈**：提交 Issue 前请先阅读 [SECURITY.md](./SECURITY.md)，严禁粘贴真实订阅链接、代理账号密码、私人 YAML 或控制器密钥。
 
 ---
@@ -230,7 +241,7 @@ flowchart LR
 
 - **操作系统**：Windows 10 / Windows 11（64 位 `x64`），已通过 `100%` / `125%` DPI 缩放与 `1366×768` 最小窗口布局回归测试
 - **配套客户端**：FlClash Windows x64（已验证 `0.9.7`）
-- **便携版规格（`v1.3.2`）**：压缩包约 `37.2 MB`（解压后约 `90.0 MiB`，免装 Python / WebView2）
+- **便携版规格（`v1.4.2`）**：压缩包约 `37.5 MB`（解压后约 `90.5 MiB`，免装 Python / WebView2）
 
 如需从源码运行或自行打包（需 Windows 10/11 x64 + Python 3.12 64 位）：
 

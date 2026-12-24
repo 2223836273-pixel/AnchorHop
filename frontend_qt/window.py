@@ -55,7 +55,8 @@ from .design import (
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "assets/branding"
-NAMES = ["总览", "应用分流", "配置中心", "实时连接", "出口体检", "设置与备份"]
+NAMES = ["总览", "应用分流", "配置中心", "实时连接", "出口体检", "网络急救", "设置与备份"]
+NAV_ICONS = [0, 1, 2, 3, 4, 8, 5]
 WAYS = ["DIRECT", "STATIC", "RELAY", "STATIC_ONLY"]
 ROUTES = ["直连", "链式静态", "普通订阅", "独立静态"]
 THEMES = ["system", "dark", "light"]
@@ -143,9 +144,10 @@ class Task(QThread):
 
 
 from .center import Center, QrDialog
+from .doctor import Doctor
 
 
-class Window(Center, QMainWindow):
+class Window(Doctor, Center, QMainWindow):
     def __init__(self, demo=False):
         super().__init__()
         self.demo = demo
@@ -207,16 +209,16 @@ class Window(Center, QMainWindow):
             except (OSError, ValueError, rules.Problem, TypeError):
                 error = "配置读取失败，请检查本地文件"
         self.rows = [r[:] for r in self.saved]
-        self.nav = [Nav(i, t) for i, t in enumerate(NAMES)]
+        self.nav = [Nav(ic, t) for ic, t in zip(NAV_ICONS, NAMES)]
         for i, b in enumerate(self.nav):
             b.clicked.connect(lambda _, k=i: self.go(k))
         rail = box(
             row(logo(36), label("AnchorHop", "brand"), None, gap=8),
             label("   工作空间", "hint"),
-            *self.nav[:5],
+            *self.nav[:6],
             None,
-            self.nav[5],
-            label("   v1.3.2   ·   by A-run", "hint"),
+            self.nav[6],
+            label("   v1.4.2   ·   by A-run", "hint"),
             gap=8,
             pad=14,
         )
@@ -229,6 +231,7 @@ class Window(Center, QMainWindow):
         self.note = label(error, "sub")
         self.private = QCheckBox("隐私打码")
         self.private.setChecked(False)
+        self.private.stateChanged.connect(lambda *_: self.render_doctor_report())
         self.badge = label(
             "演示模式（虚构数据，不读写本机配置）" if demo else "本机模式", "badge"
         )
@@ -238,6 +241,7 @@ class Window(Center, QMainWindow):
             self.setup,
             self.connections,
             self.diagnostics,
+            self.doctor_page,
             self.settings,
         ]:
             self.stack.addWidget(fn())
@@ -389,7 +393,9 @@ class Window(Center, QMainWindow):
             if not quiet:
                 self.busy = False
                 self.centralWidget().setEnabled(True)
-                self.badge.setText("本机模式")
+                self.badge.setText(
+                    "演示模式（虚构数据，不读写本机配置）" if self.demo else "本机模式"
+                )
             if isinstance(v, Exception):
                 if quiet:
                     done(None)
@@ -1186,6 +1192,7 @@ class Window(Center, QMainWindow):
                 btn("更换中转", lambda: self.real(lambda: self.switch(False))),
                 btn("切回规则模式", lambda: self.real(lambda: self.switch(True))),
                 btn("控制器设置", lambda: self.real(self.prepare)),
+                btn("前往网络急救", lambda: self.go(5)),
                 None,
                 btn("复制脱敏诊断信息", self.copy_report),
             ),
@@ -1349,7 +1356,7 @@ class Window(Center, QMainWindow):
 
     def copy_report(self):
         text = (
-            "AnchorHop 1.3.2"
+            "AnchorHop 1.4.2"
             + (" • DEMO" if self.demo else "")
             + "\n"
             + "\n".join(t + "  " + s for t, s in zip(STEPS, self.status))
@@ -1405,7 +1412,7 @@ class Window(Center, QMainWindow):
                 card(
                     row(
                         logo(48),
-                        label("AnchorHop v1.3.2  ·  by A-run", "section"),
+                        label("AnchorHop v1.4.2  ·  by A-run", "section"),
                         None,
                         btn("开源许可", self.licenses, "link"),
                     ),

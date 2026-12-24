@@ -332,6 +332,22 @@ def main() -> None:
                 qr_img=pick_source("qr-mobile-dark.png"),
             ),
         ),
+        (
+            "showcase-doctor.png",
+            1600,
+            900,
+            single_card_html(
+                width=1600,
+                height=900,
+                theme="dark",
+                eyebrow="05 · NETWORK DOCTOR (NEW IN v1.4)",
+                title="纯 TUN 丢路由、应用代理失配？一键急救。",
+                subtitle="100% 只读全面诊断，覆盖纯 TUN 假 IP 路由缺口、Codex 端口错配、Gemini 代理解析与微软商店双开冲突。",
+                pills=["差异预览再确认", "DPAPI 加密备份", "支持一键回滚"],
+                img_path=pick_source("doctor-dark.png"),
+                img_max_h=670,
+            ),
+        ),
     ]
     for name, w, h, doc in specs:
         out = DOCS_IMG / name

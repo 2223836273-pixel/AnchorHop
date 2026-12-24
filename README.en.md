@@ -70,7 +70,7 @@ If you rely on **Google, Claude, ChatGPT, or other risk-sensitive AI services** 
 > **Disclaimer**: AnchorHop is an **unofficial, independent companion** for [FlClash](https://github.com/concord-net/FlClash) with no affiliation to the upstream project. It ships **no** proxy nodes, subscriptions, or third-party installers.
 
 1. **Install FlClash**: Install a supported Windows x64 build of [FlClash](https://github.com/concord-net/FlClash/releases) (verified on `0.9.7`).
-2. **Download & Verify**: Download `AnchorHop-v1.3.2-windows-x64-portable.zip` from [Releases](https://github.com/2223836273-pixel/AnchorHop/releases/latest) and verify its SHA-256 hash against `SHA256SUMS.txt`.
+2. **Download & Verify**: Download `AnchorHop-v1.4.2-windows-x64-portable.zip` from [Releases](https://github.com/2223836273-pixel/AnchorHop/releases/latest) and verify its SHA-256 hash against `SHA256SUMS.txt`.
 3. **Extract & Launch**: Unzip to a permanent folder and run `AnchorHop.exe`:
    - Run `AnchorHop.exe --demo` to explore the UI safely with synthetic data without touching local configs.
    - Manage your Desktop shortcut anytime under **Settings & Backup → Desktop Integration**.
@@ -122,6 +122,17 @@ Drop `.exe` binaries or `.lnk` shortcuts directly into the drop zone, pick from 
 After setting up your static-IP chain on Windows, click **Mobile QR** to strip Windows `.exe` rules automatically and open a timed local-network QR code for Android FlClash or iOS Clash Mi / Stash over the same Wi-Fi—zero cloud upload, with built-in local-subnet firewall guidance.
 
 ![LAN QR Mobile Import](docs/images/showcase-mobile.png)
+
+---
+
+### 05 · Network Doctor (New in `v1.4`)
+Built for the classic "browser works, desktop apps time out" Windows proxy issues—strictly **read-only diagnosis → diff preview confirmation → DPAPI-encrypted backups → one-click rollback**:
+- **Pure TUN Route Diagnostics & Fix**: Uses Win32 IP Helper APIs to verify runtime Fake-IP pool CIDR coverage (`28.0.0.0/8` / `198.18.0.0/16`), best-route checks, `SYN_SENT` stalls, and 3-way 204 probes; offers a one-click source fix to disable FlClash `bypassPrivateRoute` when split routes drop the Fake-IP range.
+- **Codex Local Proxy Port Repair**: Auto-detects the real active proxy port (never hardcoding `7890`), fixes dead loopback ports in `~/.codex/.env` (`CODEX_HOME` aware) byte-preserving comments/auth, and runs 3-layer verification.
+- **Gemini Proxy Resolver Compatibility (Experimental)**: Validates `%APPDATA%\gemini\flags` schema before updating flag `45927467`, with opt-in read-only lock, log check, and full attribute rollback.
+- **Microsoft Store & Dual-Proxy Check**: Cleanly disables FlClash-managed dual system proxy in pure TUN mode, optionally adds a single Store UWP loopback exemption, and reports coexisting services read-only without touching them.
+
+![Network Doctor](docs/images/showcase-doctor.png)
 
 ---
 
@@ -221,7 +232,7 @@ Current open-source releases are not commercially code-signed yet. Always downlo
 - **Explicit network boundaries**: Requests happen only for: (1) polling your local FlClash external controller (default `127.0.0.1`) for live connection state; (2) fetching your own HTTPS subscription when triggered; (3) running 6-step diagnostics; and (4) fetching website favicons only after explicit user confirmation.
 - **Ephemeral loopback import (Desktop)**: Local handoff to FlClash binds strictly to `127.0.0.1` on an ephemeral port with a one-time token, strict `Host` validation, `Origin` rejection, and `no-store` cache headers.
 - **Trusted LAN QR import (Mobile)**: Starts a temporary local-network HTTP server on the selected LAN interface for **90 seconds** with bounded client retries without cloud relays. Because profiles may contain private credentials, **use only on a trusted LAN and stop sharing once imported**. The optional `AnchorHop LAN QR Import` firewall rule is scoped to the current binary, TCP, and `LocalSubnet` only.
-- **Safe backups & rollback**: Local FlClash preferences and rule sets are backed up before edits and rolled back automatically on write errors.
+- **Safe backups & rollback**: Local FlClash preferences, rule sets, and Network Doctor edits are backed up before modification (Doctor backups are protected via Windows DPAPI) with automatic rollback on errors. Any elevated UAC action (Store UWP exemption or temporary route lease) requires explicit per-action confirmation—never silent elevation.
 - **Responsible reporting**: Review [SECURITY.md](./SECURITY.md) before opening an issue. Never post real subscription URLs, proxy credentials, private YAML files, or controller secrets.
 
 ---
@@ -230,7 +241,7 @@ Current open-source releases are not commercially code-signed yet. Always downlo
 
 - **OS**: Windows 10 / Windows 11 (`x64`), verified at `100%` / `125%` scaling and `1366×768` minimum window layout.
 - **Companion Target**: FlClash Windows x64 (tested on `0.9.7`).
-- **Portable Release (`v1.3.2`)**: ~`37.2 MB` ZIP (~`90.0 MiB` extracted; self-contained, no Python or WebView2 required).
+- **Portable Release (`v1.4.2`)**: ~`37.5 MB` ZIP (~`90.5 MiB` extracted; self-contained, no Python or WebView2 required).
 
 Requires Windows 10/11 (`x64`) and Python 3.12 (64-bit):
 
