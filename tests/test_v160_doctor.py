@@ -124,7 +124,7 @@ class V160DoctorTests(unittest.TestCase):
 
     def test_proxy_stability_pref_edits(self):
         with tempfile.TemporaryDirectory() as td:
-            pref = Path(td) / "shared_preferences.json"
+            pref = Path(td).resolve() / "shared_preferences.json"
             settings = {
                 "patchClashConfig": {
                     "dns": {
@@ -172,7 +172,7 @@ class V160DoctorTests(unittest.TestCase):
         import yaml
 
         with tempfile.TemporaryDirectory() as td:
-            yp = Path(td) / "12345.yaml"
+            yp = Path(td).resolve() / "12345.yaml"
             raw = (
                 "# AnchorHop-5 live\n"
                 "mode: rule\n"
