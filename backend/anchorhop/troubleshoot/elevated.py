@@ -39,6 +39,114 @@ def store(remove=False):
     )
 
 
+STOPPABLE_SERVICES = frozenset(
+    {
+        "clash_verge_service",
+        "clash-verge-service",
+        "nyanpasu-service",
+        "clash-core-service",
+        "mihomo-party-service",
+        "sing-box",
+        "uuservice",
+        "leigodservice",
+        "qiyouservice",
+        "xunyouservice",
+        "tailscale",
+        "wireguardmanager",
+        "zerotieroneservice",
+    }
+)
+ALLOWED_START_TYPES = frozenset({"Automatic", "Manual", "Disabled"})
+NIC_POWER_KEYWORDS = frozenset({"*EEE", "EnableGreenEthernet", "PowerSavingMode"})
+
+
+def _run_ps_admin(script):
+    _launch(
+        wp.SYSTEM / "WindowsPowerShell/v1.0/powershell.exe",
+        [
+            "-NoProfile",
+            "-NonInteractive",
+            "-EncodedCommand",
+            base64.b64encode(script.encode("utf-16le")).decode(),
+        ],
+        True,
+    )
+
+
+def stop_service(name):
+    """Temporarily stop a single whitelisted conflicting network service via UAC.
+
+    Never modifies startup type, never uninstalls, never stops FlClashHelperService.
+    """
+    key = str(name or "").strip()
+    if key.lower() not in STOPPABLE_SERVICES:
+        raise Blocked("该服务不在允许临时停止的白名单内")
+    script = (
+        "$ErrorActionPreference='Stop'; "
+        f"$s=Get-Service -Name '{key}' -ErrorAction Stop; "
+        "if($s.Status -ne 'Stopped'){ Stop-Service -Name $s.Name -Force -ErrorAction Stop }"
+    )
+    _run_ps_admin(script)
+
+
+def set_service_startup(name, startup_type, stop=False, start=False):
+    """Reversibly update StartupType and optionally stop/start a whitelisted service via UAC."""
+    key = str(name or "").strip()
+    if key.lower() not in STOPPABLE_SERVICES:
+        raise Blocked("该服务不在允许调整启动类型的白名单内")
+    st = str(startup_type or "").strip()
+    if st not in ALLOWED_START_TYPES:
+        raise Blocked("不支持的服务启动类型")
+    parts = [
+        "$ErrorActionPreference='Stop'",
+        f"$s=Get-Service -Name '{key}' -ErrorAction Stop",
+        f"Set-Service -Name $s.Name -StartupType {st} -ErrorAction Stop",
+    ]
+    if stop:
+        parts.append(
+            "if($s.Status -ne 'Stopped'){ Stop-Service -Name $s.Name -Force -ErrorAction Stop }"
+        )
+    elif start:
+        parts.append(
+            "if($s.Status -ne 'Running'){ Start-Service -Name $s.Name -ErrorAction Stop }"
+        )
+    _run_ps_admin("; ".join(parts))
+
+
+def set_dynamic_port_tcp(start, num):
+    """Set Windows IPv4 TCP dynamic port range via UAC with strict bounds validation."""
+    s = int(start)
+    n = int(num)
+    if not (1024 <= s <= 50000 and 1024 <= n <= 55000 and s + n <= 65535):
+        raise Blocked("动态端口范围超出安全阈值")
+    script = (
+        "$ErrorActionPreference='Stop'; "
+        f"& netsh int ipv4 set dynamicport tcp start={s} num={n}; "
+        "if($LASTEXITCODE -ne 0){ exit $LASTEXITCODE }"
+    )
+    _run_ps_admin(script)
+
+
+def set_nic_power_saving(adapter_name, prop_values):
+    """Reversibly update whitelisted NIC power-saving RegistryValues via UAC."""
+    name = str(adapter_name or "").strip()
+    if not name or any(ch in name for ch in ("'", '"', "`", "$", ";", "\n", "\r")):
+        raise Blocked("网卡名称包含不支持的字符")
+    if not isinstance(prop_values, dict) or not prop_values:
+        raise Blocked("缺少可修改的网卡节能项")
+    cmds = ["$ErrorActionPreference='Stop'"]
+    for kw, val in prop_values.items():
+        k = str(kw or "").strip()
+        v = str(val or "").strip()
+        if k not in NIC_POWER_KEYWORDS or not re.fullmatch(r"[0-9A-Za-z_-]{1,16}", v):
+            raise Blocked("包含不在白名单内的网卡节能属性或非法值")
+        cmds.append(
+            f"Set-NetAdapterAdvancedProperty -Name '{name}' -RegistryKeyword '{k}' "
+            f"-RegistryValue '{v}' -ErrorAction Stop"
+        )
+    _run_ps_admin("; ".join(cmds))
+
+
 def _event(e):
     if not re.fullmatch("[a-f0-9]{32}", e["lease"]):
         raise Blocked("无效租约")

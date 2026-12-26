@@ -218,7 +218,7 @@ class Window(Doctor, Center, QMainWindow):
             *self.nav[:6],
             None,
             self.nav[6],
-            label("   v1.4.2   ·   by A-run", "hint"),
+            label("   v1.6.1   ·   by A-run", "hint"),
             gap=8,
             pad=14,
         )
@@ -422,6 +422,8 @@ class Window(Doctor, Center, QMainWindow):
             e.ignore()
             self.timer.start()
         else:
+            if hasattr(self, "_stop_doctor_watcher"):
+                self._stop_doctor_watcher()
             e.accept()
 
     def overview(self):
@@ -1356,7 +1358,7 @@ class Window(Doctor, Center, QMainWindow):
 
     def copy_report(self):
         text = (
-            "AnchorHop 1.4.2"
+            "AnchorHop 1.6.1"
             + (" • DEMO" if self.demo else "")
             + "\n"
             + "\n".join(t + "  " + s for t, s in zip(STEPS, self.status))
@@ -1412,7 +1414,7 @@ class Window(Doctor, Center, QMainWindow):
                 card(
                     row(
                         logo(48),
-                        label("AnchorHop v1.4.2  ·  by A-run", "section"),
+                        label("AnchorHop v1.6.1  ·  by A-run", "section"),
                         None,
                         btn("开源许可", self.licenses, "link"),
                     ),

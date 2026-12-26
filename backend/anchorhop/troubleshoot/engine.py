@@ -33,10 +33,52 @@ def run_diagnosis(demo=False):
         if demo:
             msg = {
                 "tun_network": "地址池覆盖缺口（示例）",
+                "stale_proxy": "发现残留失效代理端口（示例）",
                 "codex_env": "发现 2 行错误端口（示例）",
                 "gemini_flags": "兼容性待确认（示例）",
                 "windows_store": "无双开冲突（示例）",
+                "conflict_procs": "检测到 2 项冲突网络进程/服务（示例）",
+                "proxy_stability": "发现锁定单节点、TUN MTU=9000（示例）",
+                "tcp_ports": "动态端口池偏小（示例）",
+                "bg_keepalive": "检测到物理网卡节能开启（示例）",
             }[key]
+            cands = (
+                [
+                    dict(
+                        kind="process",
+                        key="demo:1",
+                        family="Clash Verge",
+                        name="verge-mihomo.exe",
+                        pid=4120,
+                        create_time=0.0,
+                        exe="",
+                        tag="孤儿残留（主程序已退）",
+                        orphan=True,
+                        ports=[7897],
+                        nics=[],
+                        evidence="监听端口 7897",
+                        requires_admin=False,
+                    ),
+                    dict(
+                        kind="service",
+                        key="demo:2",
+                        family="Clash Verge",
+                        name="clash-verge-service",
+                        service_name="clash-verge-service",
+                        pid=5100,
+                        create_time=0.0,
+                        exe="",
+                        tag="后台服务（需 UAC 临时停止）",
+                        orphan=True,
+                        ports=[],
+                        nics=[],
+                        evidence="系统服务运行中（本次停止不改开机自启）",
+                        requires_admin=True,
+                    ),
+                ]
+                if key == "conflict_procs"
+                else []
+            )
             items.append(
                 DiagnosisItem(
                     key,
@@ -45,6 +87,7 @@ def run_diagnosis(demo=False):
                     msg,
                     [Evidence("数据来源", "虚构示例")],
                     [RepairAction("demo", "预览示例")],
+                    candidates=cands,
                 )
             )
             continue

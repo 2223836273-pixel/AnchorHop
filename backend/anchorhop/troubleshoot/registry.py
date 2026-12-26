@@ -56,9 +56,31 @@ class Profile:
 
 def builtin():
     from . import tun
-    from .profiles import codex_env, gemini_flags, windows_store
+    from .profiles import (
+        bg_keepalive,
+        codex_env,
+        conflict_procs,
+        gemini_flags,
+        proxy_stability,
+        stale_proxy,
+        tcp_ports,
+        windows_store,
+    )
 
-    return {m.ID: Profile(m) for m in (tun, codex_env, gemini_flags, windows_store)}
+    return {
+        m.ID: Profile(m)
+        for m in (
+            tun,
+            stale_proxy,
+            codex_env,
+            gemini_flags,
+            windows_store,
+            conflict_procs,
+            proxy_stability,
+            tcp_ports,
+            bg_keepalive,
+        )
+    }
 
 
 def choose(options, actions):

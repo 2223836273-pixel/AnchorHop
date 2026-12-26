@@ -392,7 +392,10 @@ def sheet(dark):
     QScrollBar::handle:vertical{background:#577088;min-height:32px;border-radius:4px}
     QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0}
     QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{background:transparent}
-    QCheckBox::indicator{width:16px;height:16px}
+    QCheckBox,QListWidget{spacing:8px}
+    QCheckBox::indicator,QListWidget::indicator{width:16px;height:16px;border-radius:4px;border:2px solid MUTED;background:FACE}
+    QCheckBox::indicator:hover,QListWidget::indicator:hover{border-color:ACCENT}
+    QCheckBox::indicator:checked,QListWidget::indicator:checked{border:2px solid PRIMARY;background:PRIMARY}
     """.replace("ONCOLOR", on)
         .replace("PRIMARY", primary)
         .replace("HOVER", hover)

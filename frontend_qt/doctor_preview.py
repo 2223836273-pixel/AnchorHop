@@ -1,8 +1,11 @@
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QDialog,
     QHeaderView,
+    QListWidget,
+    QListWidgetItem,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -24,8 +27,13 @@ class PreviewDialog(QDialog):
         self.plan = plan
         self.confirmed = False
         self.setWindowTitle(f"修复预览 · {item.title}")
-        self.setMinimumSize(640, 440)
-        self.resize(720, 500)
+        self.setMinimumSize(660, 460)
+        is_proc_cleanup = item.item_id == "conflict_procs" and action.key in (
+            "cleanup",
+            "demo",
+        )
+        self.is_proc_cleanup = is_proc_cleanup
+        self.resize(780, 620 if is_proc_cleanup else 500)
 
         self.summary = label("", "section")
         self.summary.setWordWrap(True)
@@ -36,6 +44,8 @@ class PreviewDialog(QDialog):
 
         self.port_combo = None
         self.lock_box = None
+        self.proc_list = None
+        self.force_box = None
         extra_widgets = []
 
         if item.item_id == "codex_env" and len(item.candidates) > 1:
@@ -56,21 +66,54 @@ class PreviewDialog(QDialog):
             self.lock_box.setChecked(False)
             self.lock_box.stateChanged.connect(self._rebuild)
             extra_widgets.append(self.lock_box)
-            extra_widgets.append(
-                label(
-                    "提示：此为实验性本地缓存兼容方案。请勿删除备份；应用大版本升级后如问题复现需重新检查开关编号与结构。",
-                    "sub",
-                )
+            tip = label(
+                "提示：此为实验性本地缓存兼容方案。请勿删除备份；应用大版本升级后如问题复现需重新检查开关编号与结构。",
+                "sub",
             )
-            extra_widgets[-1].setWordWrap(True)
+            tip.setWordWrap(True)
+            extra_widgets.append(tip)
+
+        if is_proc_cleanup:
+            warn_lbl = label(
+                "不可撤销提醒：结束进程或停止服务无法通过回滚恢复运行态，未保存数据可能丢失；"
+                "后台服务仅作本次临时停止，不修改开机自启，不卸载。",
+                "warn",
+            )
+            warn_lbl.setWordWrap(True)
+            extra_widgets.append(warn_lbl)
+
+            self.proc_list = QListWidget()
+            self.proc_list.setMaximumHeight(115)
+            for cand in item.candidates:
+                pid_part = f" (PID {cand['pid']})" if cand.get("pid") else ""
+                text = (
+                    f"[{cand['tag']}] {cand['name']}{pid_part} · "
+                    f"{cand['family']} · {cand['evidence']}"
+                )
+                li = QListWidgetItem(text)
+                li.setFlags(li.flags() | Qt.ItemIsUserCheckable)
+                li.setCheckState(Qt.Unchecked)
+                li.setData(Qt.UserRole, cand["key"])
+                self.proc_list.addItem(li)
+            self.proc_list.itemChanged.connect(self._rebuild)
+            extra_widgets.append(label("请勾选要清理的目标（默认全不勾选，已排除系统核心与当前 FlClash）：", "sub"))
+            extra_widgets.append(self.proc_list)
+
+            self.force_box = QCheckBox(
+                "优雅关闭超时（4 秒）后强制结束（托盘/无窗口后台进程通常需勾选此项）"
+            )
+            self.force_box.setChecked(False)
+            self.force_box.toggled.connect(self._rebuild)
+            extra_widgets.append(self.force_box)
 
         self.diff_table = QTableWidget(0, 4)
+        self.diff_table.setMinimumHeight(110)
         self.diff_table.setHorizontalHeaderLabels(["文件 / 目标", "行号", "原值", "改为"])
         self.diff_table.verticalHeader().hide()
         self.diff_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.diff_table.setSelectionMode(QAbstractItemView.NoSelection)
         self.diff_table.setShowGrid(False)
-        self.diff_table.setColumnWidth(0, 170)
+        self.diff_table.setColumnWidth(0, 190)
         self.diff_table.setColumnWidth(1, 58)
         self.diff_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
         self.diff_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Stretch)
@@ -89,7 +132,12 @@ class PreviewDialog(QDialog):
             )
         )
         layout.addWidget(card(self.summary, self.notice, *extra_widgets, gap=8))
-        layout.addWidget(label("即将执行的变更明细（修改前自动加密备份，支持一键回滚）", "sub"))
+        detail_title = (
+            "即将清理的已勾选目标（操作不可撤销，执行记录写入脱敏日志）"
+            if is_proc_cleanup
+            else "即将执行的变更明细（修改前自动加密备份，支持一键回滚）"
+        )
+        layout.addWidget(label(detail_title, "sub"))
         layout.addWidget(self.diff_table, 1)
         layout.addWidget(row(None, self.cancel_btn, self.confirm_btn, gap=10))
 
@@ -103,6 +151,14 @@ class PreviewDialog(QDialog):
                 opts["port"] = self.item.candidates[idx]["port"]
         if self.lock_box is not None:
             opts["lock_readonly"] = self.lock_box.isChecked()
+        if self.proc_list is not None:
+            selected = []
+            for i in range(self.proc_list.count()):
+                li = self.proc_list.item(i)
+                if li.checkState() == Qt.Checked:
+                    selected.append(li.data(Qt.UserRole))
+            opts["selected"] = selected
+            opts["allow_force"] = bool(self.force_box and self.force_box.isChecked())
         return opts
 
     def _rebuild(self, *_):
@@ -113,13 +169,25 @@ class PreviewDialog(QDialog):
     def _render_plan(self, plan):
         self.summary.setText(plan.summary or "暂无变更说明")
         has_token = bool(plan.token)
+        needs_admin = bool(
+            self.action.requires_admin
+            or any(getattr(a, "requires_admin", False) for a in (plan.actions or ()))
+        )
+        self.admin_badge.setVisible(needs_admin)
         if not has_token:
-            self.notice.setText(
-                "当前处于演示模式或暂不满足安全写入条件，仅展示预览，确认按钮已禁用。"
-            )
-        elif self.action.requires_admin:
+            if self.is_proc_cleanup and not self.win.demo:
+                self.notice.setText("请先在上方清单中勾选至少一项要清理的目标，确认按钮才会启用。")
+            else:
+                self.notice.setText(
+                    "当前处于演示模式或暂不满足安全写入条件，仅展示预览，确认按钮已禁用。"
+                )
+        elif needs_admin:
             self.notice.setText(
                 "确认后将弹出 Windows 管理员授权（UAC）提示；取消授权不会改动系统。"
+            )
+        elif self.is_proc_cleanup:
+            self.notice.setText(
+                "执行前将按 PID + 启动时间 + 可执行路径二次校验，防止误杀复用 PID 的其他进程。"
             )
         else:
             self.notice.setText(

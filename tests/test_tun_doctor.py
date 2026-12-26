@@ -212,3 +212,30 @@ class Tun(unittest.TestCase):
             real, domain, proxy, note = t.paths()
             self.assertEqual((real, domain, proxy, note), (True, True, True, "HTTP 204"))
             self.assertEqual(probe.call_count, 2)
+
+    def test_p2_dead_tunnels_and_port_exhaustion(self):
+        from types import SimpleNamespace as Bag
+
+        stats = {
+            "UU": Bag(isup=True),
+            "FlClash": Bag(isup=True),
+            "以太网": Bag(isup=True),
+        }
+        io = {
+            "UU": Bag(bytes_sent=4096, bytes_recv=0),
+            "FlClash": Bag(bytes_sent=8192, bytes_recv=12000),
+            "以太网": Bag(bytes_sent=100, bytes_recv=0),
+        }
+        with (
+            patch.object(t.psutil, "net_if_stats", return_value=stats),
+            patch.object(t.psutil, "net_io_counters", return_value=io),
+        ):
+            dead = t.dead_tunnels()
+            self.assertEqual(len(dead), 1)
+            self.assertIn("UU", dead[0])
+
+        with (
+            patch.object(t.subprocess, "check_output", return_value=b"Event[0]:\nEvent[1]:\n"),
+            patch.object(t.Path, "is_file", return_value=True) if hasattr(t, "Path") else patch("pathlib.Path.is_file", return_value=True),
+        ):
+            self.assertEqual(t.port_exhaustion_24h(), 2)

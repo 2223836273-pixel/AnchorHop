@@ -48,16 +48,55 @@ if __name__ == "__main__":
         for _ in range(3):
             app.processEvents()
 
-        # 1. Demo diagnosis populates all 4 profiles safely
+        # 1. Demo diagnosis populates all 9 profiles safely
         rep = doctor.run_diagnosis(demo=True)
+        assert len(rep.items) == 9
         w.doctor_report = rep
         w.render_doctor_report()
         app.processEvents()
         texts = [lbl.text() for lbl in w.doctor_list.findChildren(QLabel)]
         assert any("纯 TUN 网络" in t for t in texts), texts
+        assert any("失效 / 残留本机系统代理" in t for t in texts), texts
         assert any("Codex 应用代理" in t for t in texts), texts
         assert any("Gemini" in t for t in texts), texts
         assert any("Microsoft Store" in t for t in texts), texts
+        assert any("冲突网络进程与服务清理" in t for t in texts), texts
+        assert any("代理稳定性与链路校准" in t for t in texts), texts
+        assert any("Windows TCP 动态端口池" in t for t in texts), texts
+        assert any("后台长连接与节能环境" in t for t in texts), texts
+
+        # 1a. Read-only jitter watcher button toggles cleanly in demo mode
+        w._toggle_doctor_watcher()
+        app.processEvents()
+        assert w.doctor_watcher is not None and w.doctor_watcher.running
+        w._toggle_doctor_watcher()
+        app.processEvents()
+        assert not w.doctor_watcher.running
+
+        # 1b. Conflict procs preview dialog defaults ALL items unchecked & confirm disabled
+        from PySide6.QtCore import Qt
+
+        cp_item = next(i for i in rep.items if i.item_id == "conflict_procs")
+        cp_empty = RepairPlan("conflict_procs", "请先勾选")
+        cp_live = RepairPlan(
+            "conflict_procs",
+            "将清理 1 项",
+            (RepairAction("cleanup", "执行勾选清理", False),),
+            (DiffLine("verge-mihomo.exe (PID 4120)", 0, "孤儿残留", "仅优雅关闭"),),
+            "tok_cp_1",
+        )
+        with patch.object(doctor, "build_plan", return_value=cp_live) as mock_cp:
+            dlg_cp = PreviewDialog(w, cp_item, cp_item.actions[0], cp_empty)
+            assert dlg_cp.proc_list is not None and dlg_cp.proc_list.count() == 2
+            for row_i in range(dlg_cp.proc_list.count()):
+                assert dlg_cp.proc_list.item(row_i).checkState() == Qt.Unchecked
+            assert dlg_cp.force_box is not None and not dlg_cp.force_box.isChecked()
+            assert not dlg_cp.confirm_btn.isEnabled()
+            dlg_cp.proc_list.item(0).setCheckState(Qt.Checked)
+            app.processEvents()
+            assert mock_cp.called and mock_cp.call_args.args[1]["selected"] == ["demo:1"]
+            assert dlg_cp.confirm_btn.isEnabled()
+            dlg_cp.close()
 
         # 2. Preview dialog disables confirm when plan token is empty (demo / blocked)
         demo_item = rep.items[0]

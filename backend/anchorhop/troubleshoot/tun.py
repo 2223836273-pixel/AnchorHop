@@ -1,9 +1,9 @@
 """Pure TUN diagnostics. Only explicit, corroborated samples qualify for leases."""
 
 from ipaddress import IPv4Address, IPv4Network
-import socket, psutil, uuid, json
-from .. import control, live
-from . import listeners as ls, win_routes as wr, elevated, transaction as tx
+import socket, psutil, uuid, json, subprocess
+from .. import control, live, net as core_net
+from . import listeners as ls, win_routes as wr, win_proxy as wp, elevated, transaction as tx
 from .registry import Operation, choose
 from .models import (
     Blocked,
@@ -231,6 +231,49 @@ def exclusions(d):
     return out
 
 
+def dead_tunnels():
+    """Read-only P2 check: detect Up virtual adapters sending packets with 0 received bytes."""
+    found = []
+    try:
+        stats = psutil.net_if_stats()
+        io = psutil.net_io_counters(pernic=True)
+    except (psutil.Error, OSError):
+        return found
+    hints = tuple(core_net.TUNNEL_HINTS) + ("flclash", "uu")
+    for name, st in stats.items():
+        if not st.isup:
+            continue
+        low = name.casefold()
+        if not any(h in low for h in hints):
+            continue
+        c = io.get(name)
+        if c and c.bytes_recv == 0 and c.bytes_sent > 0:
+            found.append(f"{name}（发 {c.bytes_sent}B / 收 0B）")
+    return found
+
+
+def port_exhaustion_24h():
+    """Read-only P2 check: query Windows System log for Event ID 4227 / 4266 in last 24h."""
+    wevt = wp.SYSTEM / "wevtutil.exe"
+    if not wevt.is_file():
+        return None
+    query = (
+        "*[System[(EventID=4227 or EventID=4266) "
+        "and TimeCreated[timediff(@SystemTime) <= 86400000]]]"
+    )
+    try:
+        out = subprocess.check_output(
+            [str(wevt), "qe", "System", f"/q:{query}", "/c:5", "/f:text"],
+            timeout=5,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+            stderr=subprocess.DEVNULL,
+        ).decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError):
+        return None
+    count = sum(1 for line in out.splitlines() if line.strip().startswith("Event["))
+    return count
+
+
 def diagnose():
     d = discover()
     iface = d["interface"]
@@ -261,10 +304,14 @@ def diagnose():
     if ip and pool != d["configured"]:
         ev.append(Evidence("运行时样本", f"配置 {d['configured']} · 实测采用 {pool}"))
     hits = stalled(pool)
+    dead_nics = dead_tunnels()
+    port_alerts = port_exhaustion_24h()
     raw_checks = paths(d["host"])
     checks = raw_checks[:3]
     proxy_note = raw_checks[3] if len(raw_checks) > 3 else ""
     status, msg = classify(gaps, wrong, *checks, stalled_hits=hits)
+    if status == Status.OK and any("flclash" in x.casefold() for x in dead_nics):
+        status, msg = Status.WARN, "检测到 FlClash 虚拟网卡只发不收，疑似死隧道"
     if status == Status.OK and (not ip or not d["active"] or not d["runtime"]):
         status, msg = Status.UNVERIFIED, "候选配置或样本未获运行时证实"
     ev.extend(
@@ -286,6 +333,20 @@ def diagnose():
             Evidence(
                 "排除项 / 绕过私网",
                 f"{sum(n.overlaps(pool) for n in exclusions(d))} 项重叠 / {d['bypass']}",
+            ),
+            Evidence(
+                "虚拟网卡死隧道（只发不收）",
+                "疑似异常：" + ", ".join(dead_nics[:4])
+                if dead_nics
+                else "正常（活跃虚拟网卡均有收发）",
+            ),
+            Evidence(
+                "动态端口告警（24h）",
+                f"最近 24 小时出现 {port_alerts} 条 4227/4266 端口耗尽告警"
+                if isinstance(port_alerts, int) and port_alerts > 0
+                else "最近 24 小时无 4227/4266 告警"
+                if port_alerts == 0
+                else "未获取（日志权限受限）",
             ),
             Evidence(
                 "辅助信息",

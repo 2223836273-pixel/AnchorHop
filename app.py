@@ -36,7 +36,7 @@ def main():
                 if check:
                     from backend.anchorhop import troubleshoot as doctor
 
-                    assert len(doctor.run_diagnosis(demo=True).items) == 4
+                    assert len(doctor.run_diagnosis(demo=True).items) == 9
                     for i in range(7):
                         w.go(i)
                         app.processEvents()

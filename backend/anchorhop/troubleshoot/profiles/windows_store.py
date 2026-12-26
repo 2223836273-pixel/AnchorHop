@@ -68,7 +68,7 @@ def discover():
         svcs = [
             v.name()
             for v in psutil.win_service_iter()
-            if "clash-verge" in v.name().lower()
+            if any(k in v.name().lower() for k in ("clash-verge", "clash_verge"))
         ]
     except (psutil.Error, OSError):
         svcs = []

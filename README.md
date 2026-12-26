@@ -70,7 +70,7 @@
 > **独立声明**：AnchorHop 是面向 [FlClash](https://github.com/concord-net/FlClash) 的**非官方独立 Windows 桌面伴侣工具**，与 FlClash 原团队无官方隶属关系。软件**不内置**任何代理节点、订阅链接或第三方客户端安装包。
 
 1. **安装受支持的 FlClash 客户端**：前往 [FlClash Releases](https://github.com/concord-net/FlClash/releases) 安装 Windows x64 版本（已实测 `0.9.7`）。
-2. **下载并校验 AnchorHop**：前往本仓库 [Releases](https://github.com/2223836273-pixel/AnchorHop/releases/latest) 下载 `AnchorHop-v1.4.2-windows-x64-portable.zip`，并对照同页 `SHA256SUMS.txt` 校验 SHA-256。
+2. **下载并校验 AnchorHop**：前往本仓库 [Releases](https://github.com/2223836273-pixel/AnchorHop/releases/latest) 下载 `AnchorHop-v1.6.1-windows-x64-portable.zip`，并对照同页 `SHA256SUMS.txt` 校验 SHA-256。
 3. **解压运行（免安装任何运行库）**：解压到固定目录，双击 `AnchorHop.exe` 即可打开：
    - 想先无风险看界面，可在终端运行 `AnchorHop.exe --demo`（纯虚构数据，不读写本机配置）；
    - 如需桌面快捷方式，可在「设置与备份 → 桌面集成」中一键创建、修复或移除。
@@ -125,12 +125,15 @@
 
 ---
 
-### 05 · 网络急救中心（Network Doctor · `v1.4` 新增）
-专为“浏览器明明能上网、但桌面应用就是连不上”的真实 Windows 痛点打造，坚持 **100% 只读全面诊断 → 差异预览确认 → DPAPI 加密备份 → 一键回滚**：
-- **纯 TUN 路由专项急救**：调用 Win32 IP Helper API 校验运行时假 IP 池（`28.0.0.0/8` / `198.18.0.0/16`）CIDR 覆盖完整性、假 IP 最佳路由、`SYN_SENT` 卡死连接与三路 204 探活；命中绕过私网分裂路由丢段时支持源头一键关闭 `bypassPrivateRoute`（内网直连仍由规则兜底）。
-- **Codex 应用代理端口修复**：自动交叉探测本机真实代理端口（不写死 `7890`），核对 `~/.codex/.env`（兼容 `CODEX_HOME` 与大小写变体），逐字节保留注释/认证仅替换失效端口并做三层探活。
-- **Gemini 原生代理解析兼容修复（实验性）**：校验 `%APPDATA%\gemini\flags` 真实结构并同步处理开关 `45927467`，支持可选只读防覆盖与日志验真，回滚同步恢复原属性。
-- **Microsoft Store 与双开系统代理检查**：纯 TUN 下安全关闭 FlClash 托管的双开系统代理，可选仅为商店补充单条 UWP 回环豁免，共存服务（如 `clash-verge-service`）只报告不擅自停用。
+### 05 · 网络急救中心（Network Doctor · `v1.6` 升级 9 项 + 抖动抓现行监测）
+专为“浏览器明明能上网、但桌面应用连不上，或隔一段时间节点集体超时又自愈”的真实 Windows 痛点打造，坚持 **100% 只读全面诊断 → 差异预览/勾选确认 → DPAPI 加密备份 → 一键回滚**：
+- **01 纯 TUN 网络**：校验运行时假 IP 池（`28.0.0.0/8` / `198.18.0.0/16`）CIDR 覆盖完整性、假 IP 最佳路由、`SYN_SENT` 卡死连接、三路 204 探活、虚拟网卡“只发不收”死隧道及 24h 端口告警；命中绕过私网分裂路由丢段时支持源头一键关闭 `bypassPrivateRoute`。
+- **02 失效 / 残留本机系统代理**：识别关闭后残留的 `ProxyServer` 或无人监听的本机死端口（自动跳过远端企业代理与 PAC），零 UAC 清理并刷新 WinINet `(39, 37)`，支持一键回滚。
+- **03 Codex 应用代理 / 04 Gemini 原生代理解析 / 05 Microsoft Store 双开冲突**：自动探测本机真实代理端口修复 `~/.codex/.env`，兼容修复 Gemini 开关 `45927467`，纯 TUN 下安全关闭双开系统代理并检测共存服务（兼容 `clash_verge_service` 下划线名）。
+- **06 冲突网络进程与服务清理**：只扫描代理 / VPN / 游戏加速器白名单家族（硬排除 Windows 核心、杀软、AnchorHop 与当前 FlClash 全家），默认全不勾选，先优雅关闭、超时弹窗二次确认后才强杀；并支持可逆停用冲突自启服务与开机计划任务（记录原启动类型、不卸载、可一键还原）。
+- **07 代理稳定性与链路校准**：检测链式前置单节点锁定、节点存活/超时、TUN 出站丢包、`proxy-server-nameserver` 与 TUN MTU；支持实时切回自动容灾组（连续 2 次探活失败自动回退）、将自动容灾组一键升级为延迟优选 `url-test`、补齐国内代理域名 DNS 及对照校准 TUN `MTU=1500`（全部加密备份可回滚）。
+- **08 Windows TCP 动态端口池 & 09 后台长连接与节能环境**：检测 `netsh` 动态端口池与近 7 天 `Event ID 4227 / 4266` 耗尽告警，支持经 UAC 扩充至 `50,000` 并记录原值一键回滚；核查接电自动睡眠、活跃物理网卡节能项（`*EEE` / `EnableGreenEthernet` / `PowerSavingMode`）与后台权限。
+- **内置轻量只读「抖动抓现行监测器」**：默认关闭、底栏一键开关；常态每 60 秒只读采样（不触发全量节点测速），异常自动切 15 秒高频连拍 5 分钟，结合国内直连 / 7890 / TUN / 存活节点 / `TIME_WAIT` 与系统事件 `4227/4266/4199/1014` 自动归因，脱敏滚动写入 `doctor-backups/net-watch.jsonl`。
 
 ![网络急救中心](docs/images/showcase-doctor.png)
 

@@ -1,7 +1,8 @@
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QPlainTextEdit, QScrollArea
 
 from backend.anchorhop import troubleshoot as doctor
-from backend.anchorhop.troubleshoot import privacy
+from backend.anchorhop.troubleshoot import privacy, watcher
 from backend.anchorhop.troubleshoot.models import Status
 from backend.anchorhop.troubleshoot.profiles import codex_env
 
@@ -35,8 +36,19 @@ class Doctor:
 
         self.doctor_run_btn = btn("开始全面诊断", self.run_doctor_diag, "primary")
         self.doctor_hist_btn = btn("修复记录与回滚", self.open_doctor_history)
+        self.doctor_watch_btn = btn("开启抖动抓现行监测", self._toggle_doctor_watcher)
         self.doctor_copy_btn = btn("复制脱敏急救报告", self.copy_doctor_report)
         self.doctor_log_btn = btn("展开操作日志", self._toggle_doctor_log)
+
+        self.doctor_watcher = None
+        self._doctor_watch_seen = 0
+        self._doctor_watch_timer = QTimer(self)
+        self._doctor_watch_timer.setInterval(1500)
+        self._doctor_watch_timer.timeout.connect(self._poll_doctor_watcher)
+
+        self.doctor_watch_lbl = label("", "sub")
+        self.doctor_watch_lbl.setWordWrap(True)
+        self.doctor_watch_lbl.setVisible(False)
 
         self.doctor_log = QPlainTextEdit()
         self.doctor_log.setReadOnly(True)
@@ -52,6 +64,7 @@ class Doctor:
                 self.doctor_run_btn,
             ),
             self.doctor_summary,
+            self.doctor_watch_lbl,
             gap=8,
         )
 
@@ -62,12 +75,63 @@ class Doctor:
             self.doctor_log,
             row(
                 self.doctor_hist_btn,
+                self.doctor_watch_btn,
                 self.doctor_log_btn,
                 None,
                 self.doctor_copy_btn,
             ),
             gap=12,
         )
+
+    def _toggle_doctor_watcher(self):
+        if self.doctor_watcher and self.doctor_watcher.running:
+            self._stop_doctor_watcher()
+            self._doctor_append_log("已停止抖动抓现行监测（只读）。")
+            return
+        self._doctor_watch_seen = 0
+        self.doctor_watcher = watcher.JitterWatcher(demo=self.demo)
+        self.doctor_watcher.start()
+        self._doctor_watch_timer.start()
+        self.doctor_watch_btn.setText("停止抓现行监测")
+        self.doctor_watch_lbl.setText(
+            "抓现行监测运行中（纯只读 · 常态 60s / 异常自动 15s 连拍 5 分钟，不改配置）…"
+        )
+        self.doctor_watch_lbl.setVisible(True)
+        self._doctor_append_log("已开启抖动抓现行监测（纯只读，记录至 doctor-backups/net-watch.jsonl）。")
+
+    def _poll_doctor_watcher(self):
+        w = self.doctor_watcher
+        if not w:
+            return
+        if w.samples_count <= self._doctor_watch_seen or not w.last_sample:
+            return
+        self._doctor_watch_seen = w.samples_count
+        s = w.last_sample
+        self.doctor_watch_lbl.setText(
+            f"抓现行监测中（只读）：已采 {w.samples_count} 次 · 异常 {w.anomaly_count} 次 · "
+            f"最近判定「{s.get('verdict')}」· 7890 {s.get('proxy_7890_ms')}ms / TUN {s.get('tun_ms')}ms / "
+            f"节点存活 {s.get('nodes_alive')}/{s.get('nodes_total')}"
+        )
+        if s.get("anomaly"):
+            self._doctor_append_log(
+                f"[抓现行异常] {s.get('verdict')} · CN={s.get('cn_ok')} 7890={s.get('proxy_7890_ok')} "
+                f"TUN={s.get('tun_ok')} 节点={s.get('nodes_alive')}/{s.get('nodes_total')} "
+                f"TW={s.get('time_wait')} 事件={s.get('sys_events')}"
+            )
+
+    def _stop_doctor_watcher(self):
+        if hasattr(self, "_doctor_watch_timer"):
+            self._doctor_watch_timer.stop()
+        if getattr(self, "doctor_watcher", None):
+            self.doctor_watcher.stop()
+        if hasattr(self, "doctor_watch_btn"):
+            self.doctor_watch_btn.setText("开启抖动抓现行监测")
+        if hasattr(self, "doctor_watch_lbl") and self.doctor_watch_lbl.isVisible():
+            w = self.doctor_watcher
+            if w and w.samples_count:
+                self.doctor_watch_lbl.setText(
+                    f"抓现行监测已停止：累计采样 {w.samples_count} 次 · 异常 {w.anomaly_count} 次（脱敏日志保存在 doctor-backups/net-watch.jsonl）"
+                )
 
     def _doctor_append_log(self, line):
         if hasattr(self, "doctor_log"):
@@ -91,10 +155,15 @@ class Doctor:
         self._clear_doctor_list()
         lay = self.doctor_list.layout()
         items = [
-            ("01", "纯 TUN 网络", "检查 FlClash 虚拟网卡、Fake-IP 路由覆盖、SYN_SENT 等待连接与三路连通性"),
-            ("02", "Codex 应用代理", "自动探测本机真实代理端口，核对 ~/.codex/.env 是否端口失配"),
-            ("03", "Gemini 原生代理解析（实验性）", "检查本机开关缓存 45927467 状态，支持安全开启与还原"),
-            ("04", "Microsoft Store 与系统代理", "检查纯 TUN 与系统代理双开、UWP 回环豁免与冲突服务"),
+            ("01", "纯 TUN 网络", "检查 FlClash 虚拟网卡、Fake-IP 路由覆盖、死隧道、端口耗尽告警与三路连通性"),
+            ("02", "失效 / 残留本机系统代理", "检测关闭后残留的 ProxyServer 或无人监听死端口，安全清理并支持回滚"),
+            ("03", "Codex 应用代理", "自动探测本机真实代理端口，核对 ~/.codex/.env 是否端口失配"),
+            ("04", "Gemini 原生代理解析（实验性）", "检查本机开关缓存 45927467 状态，支持安全开启与还原"),
+            ("05", "Microsoft Store 与系统代理", "检查纯 TUN 与系统代理双开、UWP 回环豁免与冲突服务"),
+            ("06", "冲突网络进程与服务清理", "只扫代理 / VPN / 加速器家族残留与共存项，支持勾选清理或可逆停用自启服务/任务"),
+            ("07", "代理稳定性与链路校准", "核查链式前置自动容灾、代理域名国内 DNS 与 TUN MTU（支持配合底部抓现行监测）"),
+            ("08", "Windows TCP 动态端口池", "检测动态端口范围与 4227/4266 耗尽告警，支持经 UAC 扩充至 50,000 并回滚"),
+            ("09", "后台长连接与节能环境", "核查接电自动睡眠、物理网卡节能省电与 Muse 后台运行权限（附客户端内设置提醒）"),
         ]
         for num, title, desc in items:
             d_lbl = label(desc, "sub")
@@ -213,7 +282,7 @@ class Doctor:
             lay.addWidget(
                 card(
                     row(
-                        label(f"0{idx}", "badge"),
+                        label(f"{idx:02d}", "badge"),
                         label(item.title, "section"),
                         None,
                         st_lbl,
@@ -232,10 +301,14 @@ class Doctor:
             opts["port"] = item.candidates[0]["port"]
         if item.item_id == "gemini_flags":
             opts["lock_readonly"] = False
+        if item.item_id == "conflict_procs" and action.key == "cleanup":
+            opts["selected"] = []
+            opts["allow_force"] = False
         plan = doctor.build_plan(item.item_id, opts)
         dlg = PreviewDialog(self, item, action, plan)
         if dlg.exec() and dlg.confirmed and dlg.plan.token:
             chosen_plan = dlg.plan
+            chosen_opts = dlg.current_options()
             self._doctor_append_log(
                 f"用户确认执行：{item.title} / {action.title}（{chosen_plan.summary}）"
             )
@@ -247,6 +320,52 @@ class Doctor:
                     f"执行结果：[{res.status.label}] {res.summary}"
                     + (f"（记录 {res.entry_id[:16]}）" if res.entry_id else "")
                 )
+                for ev in res.evidence or ():
+                    self._doctor_append_log(f"  · {ev.label}：{ev.value}")
+                if res.status in (Status.WARN, Status.ERROR) and not self.doctor_log.isVisible():
+                    self._toggle_doctor_log()
+                timed_out = [
+                    ev.value
+                    for ev in (res.evidence or ())
+                    if "优雅关闭超时" in str(ev.value)
+                ]
+                if (
+                    item.item_id == "conflict_procs"
+                    and action.key == "cleanup"
+                    and timed_out
+                    and not chosen_opts.get("allow_force")
+                    and chosen_opts.get("selected")
+                ):
+                    if self.yes(
+                        "以下目标藏在托盘或后台无主窗口，未响应普通关闭（已按安全规则暂未强杀）：\n\n"
+                        + "\n".join("· " + x for x in timed_out)
+                        + "\n\n是否现在直接强制结束这些已勾选进程？（操作不可撤销）"
+                    ):
+                        force_plan = doctor.build_plan(
+                            item.item_id,
+                            dict(chosen_opts, allow_force=True),
+                        )
+                        if force_plan.token:
+                            self._doctor_append_log("用户二次确认强制结束超时进程…")
+
+                            def force_done(fres):
+                                if fres is None:
+                                    return
+                                self._doctor_append_log(
+                                    f"强制结束结果：[{fres.status.label}] {fres.summary}"
+                                )
+                                for fev in fres.evidence or ():
+                                    self._doctor_append_log(
+                                        f"  · {fev.label}：{fev.value}"
+                                    )
+                                self.tell(f"[{fres.status.label}] {fres.summary}")
+                                self.run_doctor_diag()
+
+                            self.job(
+                                lambda: doctor.apply_plan(force_plan, confirm=True),
+                                force_done,
+                            )
+                            return
                 self.tell(f"[{res.status.label}] {res.summary}")
                 self.run_doctor_diag()
 
@@ -275,7 +394,7 @@ class Doctor:
         if not self.doctor_report:
             return self.tell("请先点击「开始全面诊断」。")
         text = (
-            "AnchorHop 1.4.2 · 网络急救报告"
+            "AnchorHop 1.6.1 · 网络急救报告"
             + (" (DEMO)" if self.demo else "")
             + "\n"
             + doctor.export_report(self.doctor_report)

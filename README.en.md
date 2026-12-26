@@ -70,7 +70,7 @@ If you rely on **Google, Claude, ChatGPT, or other risk-sensitive AI services** 
 > **Disclaimer**: AnchorHop is an **unofficial, independent companion** for [FlClash](https://github.com/concord-net/FlClash) with no affiliation to the upstream project. It ships **no** proxy nodes, subscriptions, or third-party installers.
 
 1. **Install FlClash**: Install a supported Windows x64 build of [FlClash](https://github.com/concord-net/FlClash/releases) (verified on `0.9.7`).
-2. **Download & Verify**: Download `AnchorHop-v1.4.2-windows-x64-portable.zip` from [Releases](https://github.com/2223836273-pixel/AnchorHop/releases/latest) and verify its SHA-256 hash against `SHA256SUMS.txt`.
+2. **Download & Verify**: Download `AnchorHop-v1.6.1-windows-x64-portable.zip` from [Releases](https://github.com/2223836273-pixel/AnchorHop/releases/latest) and verify its SHA-256 hash against `SHA256SUMS.txt`.
 3. **Extract & Launch**: Unzip to a permanent folder and run `AnchorHop.exe`:
    - Run `AnchorHop.exe --demo` to explore the UI safely with synthetic data without touching local configs.
    - Manage your Desktop shortcut anytime under **Settings & Backup → Desktop Integration**.
@@ -125,12 +125,15 @@ After setting up your static-IP chain on Windows, click **Mobile QR** to strip W
 
 ---
 
-### 05 · Network Doctor (New in `v1.4`)
-Built for the classic "browser works, desktop apps time out" Windows proxy issues—strictly **read-only diagnosis → diff preview confirmation → DPAPI-encrypted backups → one-click rollback**:
-- **Pure TUN Route Diagnostics & Fix**: Uses Win32 IP Helper APIs to verify runtime Fake-IP pool CIDR coverage (`28.0.0.0/8` / `198.18.0.0/16`), best-route checks, `SYN_SENT` stalls, and 3-way 204 probes; offers a one-click source fix to disable FlClash `bypassPrivateRoute` when split routes drop the Fake-IP range.
-- **Codex Local Proxy Port Repair**: Auto-detects the real active proxy port (never hardcoding `7890`), fixes dead loopback ports in `~/.codex/.env` (`CODEX_HOME` aware) byte-preserving comments/auth, and runs 3-layer verification.
-- **Gemini Proxy Resolver Compatibility (Experimental)**: Validates `%APPDATA%\gemini\flags` schema before updating flag `45927467`, with opt-in read-only lock, log check, and full attribute rollback.
-- **Microsoft Store & Dual-Proxy Check**: Cleanly disables FlClash-managed dual system proxy in pure TUN mode, optionally adds a single Store UWP loopback exemption, and reports coexisting services read-only without touching them.
+### 05 · Network Doctor (9-Module Suite + Read-Only Jitter Watcher in `v1.6`)
+Built for classic Windows networking headaches—apps timing out while browsers work, or periodic mass node timeouts that self-heal—strictly **read-only diagnosis → diff preview / opt-in checklist → DPAPI-encrypted backups → one-click rollback**:
+- **01 Pure TUN Route Diagnostics & Fix**: Uses Win32 IP Helper APIs to verify runtime Fake-IP pool CIDR coverage (`28.0.0.0/8` / `198.18.0.0/16`), best-route checks, `SYN_SENT` stalls, 3-way 204 probes, send-only dead-tunnel detection, and 24h port exhaustion alerts; offers a one-click source fix to disable FlClash `bypassPrivateRoute`.
+- **02 Stale / Dead Local System Proxy Cleanup**: Detects disabled residual `ProxyServer` values or dead loopback ports (skipping remote/enterprise proxies & PAC), clears cleanly with zero UAC + WinINet `(39, 37)` refresh, and supports one-click rollback.
+- **03 Codex Proxy Port / 04 Gemini Proxy Resolver / 05 Microsoft Store**: Auto-detects active proxy ports for `~/.codex/.env`, safely toggles Gemini flag `45927467`, disables dual system proxy under pure TUN, and detects coexisting services (including `clash_verge_service`).
+- **06 Conflicting Network Processes & Services Cleanup**: Strictly scoped to known proxy/VPN/accelerator families (hard-whitelisting Windows core, AV, AnchorHop, and active FlClash), all unchecked by default, graceful close first with explicit confirmation before force kill, plus reversible disable/restore for conflicting services & scheduled tasks (never uninstalls).
+- **07 Proxy Stability & Chain Calibration**: Checks single-node relay pinning, live node counts, TUN outbound drops, `proxy-server-nameserver`, and TUN MTU; supports live failover switching (auto-reverts if 2 consecutive probes fail), upgrading `fallback` groups to `url-test` (`lazy: true`), domestic proxy DNS setup, and optional TUN `MTU=1500` calibration (all backed up & reversible).
+- **08 Windows TCP Dynamic Port Pool & 09 Background Keep-Alive Environment**: Audits `netsh` ephemeral ports & 7-day `Event ID 4227 / 4266` alerts with reversible UAC expansion to `50,000` ports; audits AC sleep, physical NIC power-saving (`*EEE` / `EnableGreenEthernet` / `PowerSavingMode`), and app background permissions.
+- **Built-in Read-Only Jitter Watcher**: Opt-in toggle (off by default); samples every 60s normally and bursts to 15s for 5 minutes on anomaly (without triggering full speedtests), auto-classifying LAN vs port exhaustion vs TUN vs upstream timeout into rolling redacted `doctor-backups/net-watch.jsonl`.
 
 ![Network Doctor](docs/images/showcase-doctor.png)
 

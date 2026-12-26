@@ -12,7 +12,7 @@ class Engine(unittest.TestCase):
     def test_demo(self):
         with patch.object(e.tx, "records", side_effect=AssertionError):
             r = e.run_diagnosis(True)
-            self.assertEqual(len(r.items), 4)
+            self.assertEqual(len(r.items), 9)
             self.assertIn("示例", e.export_report(r))
             p = e.build_plan("codex_env")
             self.assertEqual(e.apply_plan(p).status, Status.AUTH_REQUIRED)
